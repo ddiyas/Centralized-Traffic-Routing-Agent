@@ -72,10 +72,10 @@ def main():
               f"{fmt(pm['pct_worse'],1):>8}{fmt(pm['pct_better'],1):>8}{fmt(pm['max_ratio']):>9}"
               f"  {dict(path_counts(res))}")
         if args.compliance < 1.0:
-            c, n = pm["compliant"], pm["noncompliant"]
-            print(f"{'':<6}compliant: mean {fmt(m['mean_tt_compliant'])} "
+            c, n = pm["complier"], pm["defector"]
+            print(f"{'':<6}compliant: mean {fmt(m['mean_tt_complier'])} "
                   f"({fmt(c and c['pct_worse'],1)}% worse off) | "
-                  f"non-compliant: mean {fmt(m['mean_tt_noncompliant'])} "
+                  f"non-compliant: mean {fmt(m['mean_tt_defector'])} "
                   f"({fmt(n and n['pct_worse'],1)}% worse off)")
 
     print("\n%worse / %better: share of cars slower / faster than in the paired all-selfish run")

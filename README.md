@@ -78,6 +78,24 @@ At 50% compliance with the marginal-cost router, cars that follow the router ave
 
 Note: `TrafficEnv` counts travel time one step lower than `routing/`, so compare numbers within one simulator only.
 
+## Compliance study (step 2)
+
+How much does the router help when only some drivers use it (penetration p)
+and only some of those follow it (compliance c)? Full write-up with figures:
+[`results/STEP2_RESULTS.md`](results/STEP2_RESULTS.md). In short:
+
+* No threshold: savings grow smoothly with the share of drivers following the
+  router, up to the network's ceiling. That ceiling is about 25% on Braess but
+  only **3-4% on the Sioux Falls benchmark** (exact static bound), and today's
+  router doesn't reach it there yet.
+* Theory says selfish drivers always free-ride on the router's drivers. In the
+  time-stepped simulation, following pays until most traffic follows the router,
+  because the router also spaces cars out in time.
+* Gains need drivers to accept routes that *look* slower. If they only follow
+  routes that don't look slower, the router saves nothing.
+* With day-to-day learning, compliance settles (about 0.7 at full penetration)
+  instead of collapsing.
+
 ## Future Improvements
 
 - **Real-World Network Testing:** Scale to larger, more complex road networks using actual city traffic data
@@ -106,6 +124,13 @@ python -m experiments.eval_traffic_env --ppo ppo_traffic_checkpoint_4000.zip ppo
 # New simulator: selfish vs marginal-cost routing, system and per-car metrics
 python -m experiments.run_baselines --compliance 0.5
 
+# Compliance study (see results/STEP2_RESULTS.md for every command)
+python -m experiments.compliance sweep --network braess --seeds 5
+python -m experiments.compliance sweep --network siouxfalls --seeds 3
+python -m experiments.stackelberg_theory
+python -m experiments.static_gap
+python -m experiments.figures
+
 # Tests
 python -m pytest tests
 ```
@@ -116,3 +141,4 @@ python -m pytest tests
 - `networkx`: Graph-based traffic network modeling
 - `gymnasium`: RL environment framework
 - `numpy`, `matplotlib`: Data processing and visualization
+- Sioux Falls data comes from the [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks) repository (academic research use only); it is downloaded into `data/` on first use and not committed

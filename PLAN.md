@@ -8,14 +8,20 @@
 - [x] Evaluate the PPO checkpoints against these baselines in their own env (`experiments/eval_traffic_env.py`)
 - [x] Separate "current loads" from "planned loads" information (the preemptive view)
 
-## Step 2: Compliance study (next)
-- Two parameters: **penetration** p (share of drivers using the router) and **compliance** c (share of users who follow it)
-- Sweep p x c on Braess, then Sioux Falls (standard benchmark with public demand data)
-- The router only knows its *own* users' planned routes (right now planned loads count every car)
-- Router assumes full compliance but some users defect (a mis-specified model)
-- Compliance that depends on cost (follow if the suggested route is at most X% slower, or a logit model)
-- Key questions: below what p is there no system gain? At what p do compliers do worse than defectors (free riding)?
-- Check results against Stackelberg routing theory (Roughgarden)
+## Step 2: Compliance study (done, see `results/STEP2_RESULTS.md`)
+- [x] Penetration p (who uses the router) and compliance c (who follows it), as separate parameters
+- [x] Router knows only its own users' recommended routes, and assumes they comply
+- [x] Cost-based compliance (follow if at most X% slower), judged on a nav app's or the router's ETAs
+- [x] Day-to-day compliance dynamics
+- [x] Static Stackelberg theory on Braess; exact upper bound (UE vs SO) on Sioux Falls
+- [x] Sioux Falls network (downloaded on first use, not committed)
+- Finding: no threshold; savings ~ share following x network ceiling (Braess ~25%, Sioux Falls 3-4%).
+  The current router doesn't reach Sioux Falls' ceiling.
+
+## Step 2b: Time-aware planned loads (next)
+- Predict *when* each planned car is on each link; route on predicted load at the time you'd arrive
+- Check the router reaches Sioux Falls' 3.7% ceiling, then rerun the Sioux Falls compliance sweep
+- Logit (probabilistic) compliance; a router that learns who complies
 
 ## Step 3: Fairness-aware objective
 - Constrained RL (Lagrangian penalty) or constrained system-optimal routing that caps the worst car's ratio to its selfish time

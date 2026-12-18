@@ -27,6 +27,9 @@ def _times(results: Dict[int, CarResult], only=None):
     )
 
 
+GROUPS = ("nonuser", "complier", "defector")
+
+
 def system_metrics(results: Dict[int, CarResult]) -> dict:
     tt = _times(results)
     arrived = [r for r in results.values() if r.status == "arrived"]
@@ -41,10 +44,14 @@ def system_metrics(results: Dict[int, CarResult]) -> dict:
         "max_tt": float(tt.max()) if tt.size else float("nan"),
         "makespan": max((r.arrive for r in arrived), default=None),
     }
-    ct = _times(results, lambda r: r.compliant)
-    nt = _times(results, lambda r: not r.compliant)
-    out["mean_tt_compliant"] = float(ct.mean()) if ct.size else None
-    out["mean_tt_noncompliant"] = float(nt.mean()) if nt.size else None
+    for g in GROUPS:
+        t = _times(results, lambda r, g=g: r.group == g)
+        out[f"n_{g}"] = sum(r.group == g for r in results.values())
+        out[f"mean_tt_{g}"] = float(t.mean()) if t.size else None
+    users = [r for r in results.values() if r.user and r.decisions]
+    out["follow_rate"] = (
+        sum(r.followed for r in users) / sum(r.decisions for r in users) if users else None
+    )
     return out
 
 
@@ -85,7 +92,7 @@ def paired_metrics(
             "pct_worse": float((diff[mask] > tol).mean() * 100),
         }
 
-    comp = np.array([policy[i].compliant for i in ids])
+    groups = np.array([policy[i].group for i in ids])
     return {
         "n_paired": len(ids),
         "mean_change": float(diff.mean()),
@@ -95,6 +102,5 @@ def paired_metrics(
         "mean_ratio": float(np.mean(ratio[np.isfinite(ratio)])),
         "p95_ratio": float(np.percentile(ratio[np.isfinite(ratio)], 95)),
         "max_ratio": float(np.max(ratio)),
-        "compliant": group(comp),
-        "noncompliant": group(~comp),
+        **{g: group(groups == g) for g in GROUPS},
     }

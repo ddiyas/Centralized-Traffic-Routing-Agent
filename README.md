@@ -6,7 +6,9 @@ A centralized traffic routing system that uses PPO (Proximal Policy Optimization
 
 This project implements a reinforcement learning solution to the classic Braess' Paradox problem in traffic routing. Instead of allowing selfish routing where individual drivers choose their own paths, a centralized agent makes routing decisions that optimize overall system performance.
 
-**Key Result**: Achieves 33% improvement in average travel time compared to selfish routing scenarios.
+**Key Result**: In the training environment (400 cars), PPO cuts mean travel time from 7.90 (selfish) to 6.44, an 18.5% reduction, close to the 6.43 that the best possible policy reaches there. See [Corrected baselines](#corrected-baselines). (The original 33% figure was measured against a herding baseline and is superseded.)
+
+> The original code from Summer 2025 is preserved unchanged on the `original-research` branch.
 
 ## Background: Braess' Paradox
 
@@ -33,9 +35,48 @@ Braess' Paradox demonstrates that adding a new road to a traffic network can act
 
 ## Results
 
-- **33% Travel Time Improvement** over selfish routing baseline
+- **18.5% Travel Time Improvement** over selfish routing in the training environment (near the best achievable; see below)
 - **System-wide Optimization**: Agent learns to balance load across available routes
 - **Braess' Paradox Avoidance**: Centralized control prevents the inefficiencies of selfish routing
+
+## Corrected baselines
+
+### What was wrong with the original comparison
+1. `traffic_baseline.py` makes every car decide at the same moment from the same snapshot of the roads, so all 400 cars take the *same* path (it averages 8.0 even without the B->C link, where an even split gives 6.0). That is herding, not selfish equilibrium, and it inflated the gain.
+2. In `traffic_env.py`, `reset()` assigns each car's first edge by greedy Dijkstra, so 390 of 400 cars are already on A->B. PPO only chooses B->D vs B->C at node B, so the best result any policy can reach in this env is bounded (found by brute force below).
+3. There was no non-RL system-optimal baseline. `routing/` adds marginal-cost routing for this.
+
+### PPO in its own environment (`python -m experiments.eval_traffic_env --ppo *.zip`)
+
+| Policy | 400 cars | 4,000 cars |
+|---|---|---|
+| Selfish (shortest current travel time at B) | 7.900 | 43.10 |
+| All cars B->D | 6.925 | 36.78 |
+| Best possible B split (brute force) | **6.425** | **36.78** |
+| PPO (`checkpoint_4000`, trained on 400 cars) | **6.438** | n/a |
+| PPO (`checkpoint_10000`, trained on 4,000 cars) | n/a | 39.37 |
+
+At 400 cars PPO is essentially optimal. At 4,000 cars it keeps a roughly 50/50 split at B, which is no longer optimal there.
+
+### General simulator (`python -m experiments.run_baselines [--compliance 0.5]`)
+
+The new `routing/` package is independent of any one policy. It adds per-car results, partial compliance, and two kinds of information a router can see:
+
+* **current** loads: cars on each edge right now (what a navigation app sees). With this view, selfish cars cannot see congestion that is about to form downstream.
+* **planned** loads: every car's remaining planned route, i.e. the *preemptive* view a central router has when it hands out the routes.
+
+400 cars, Braess network with the B->C link (mean travel time; "% worse" = share of cars slower than in the paired all-selfish run):
+
+| Scenario | Mean | % worse off | Worst car vs its selfish time |
+|---|---|---|---|
+| Original baseline (herding) | 9.00 | 0 | 1.00x |
+| Selfish, planned loads (approx. user equilibrium) | 8.92 | 0 | 1.00x |
+| Marginal-cost routing, planned loads (no RL) | **6.51** | 1.2% | 1.40x |
+| Selfish without the B->C link | 6.00 | 1.2% | 1.20x |
+
+At 50% compliance with the marginal-cost router, cars that follow the router average 7.24 and cars that ignore it average 7.00: an early sign of the free-rider effect that the compliance study will measure.
+
+Note: `TrafficEnv` counts travel time one step lower than `routing/`, so compare numbers within one simulator only.
 
 ## Future Improvements
 
@@ -51,11 +92,22 @@ Developed as part of the AI/ML REU program at Princeton University (Summer 2025)
 ## Usage
 
 ```bash
+pip install -r requirements.txt
+
 # Train the agent
 python train_agent.py
 
-# Run baseline comparison
+# Original (herding) baseline
 python traffic_baseline.py
+
+# Corrected baselines and PPO evaluation in the training env
+python -m experiments.eval_traffic_env --ppo ppo_traffic_checkpoint_4000.zip ppo_traffic_checkpoint_10000.zip
+
+# New simulator: selfish vs marginal-cost routing, system and per-car metrics
+python -m experiments.run_baselines --compliance 0.5
+
+# Tests
+python -m pytest tests
 ```
 
 ## Dependencies

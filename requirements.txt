@@ -1,0 +1,6 @@
+networkx
+numpy
+gymnasium
+matplotlib
+stable-baselines3
+pytest
